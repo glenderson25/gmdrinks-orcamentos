@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GMDrinks - Orçamentos & Pagamentos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f0f0f;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+        .brand-font { font-family: 'Playfair Display', serif; }
+        .gold-text { color: #d4af37; }
+        .gold-bg { background-color: #d4af37; }
+        .gold-border { border-color: #d4af37; }
+        
+        .card-premium-row {
+            background: linear-gradient(145deg, #1a1a1a, #0a0a0a);
+            border: 1px solid #333;
+            display: flex;
+            flex-direction: row;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            min-height: 360px;
+        }
+        .card-highlight {
+            border: 1px solid #d4af37;
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.1);
+        }
+        
+        .side-image-container {
+            width: 35%; 
+            height: 100%;
+            overflow: hidden;
+            position: relative;
+            flex-shrink: 0;
+            border-right: 1px solid rgba(212, 175, 55, 0.2);
+        }
+
+        .plan-image {
+            width: 150%; 
+            height: 100%;
+            object-fit: cover;
+            filter: brightness(0.7) contrast(1.1);
+            transform-origin: left center;
+            animation: panLeftToRight 15s infinite alternate ease-in-out;
+        }
+
+        @keyframes panLeftToRight {
+            0% { transform: scale(1.1) translateX(0); }
+            100% { transform: scale(1.1) translateX(-25%); }
+        }
+
+        .input-gold {
+            background: #262626;
+            border-top: 1px solid #444;
+            border-bottom: 1px solid #444;
+            color: #d4af37;
+            text-align: center;
+            outline: none;
+        }
+        
+        .btn-step {
+            background: #333;
+            color: #d4af37;
+            width: 36px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .list-bullet { color: #d4af37; margin-right: 6px; font-weight: bold; }
+        .custom-grid-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 4px;
+            text-align: left;
+        }
+
+        .price-badge {
+            background: rgba(212, 175, 55, 0.05);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            padding: 8px 16px;
+            border-radius: 12px;
+        }
+
+        .btn-aux {
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            color: #d4af37;
+            font-size: 9px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            padding: 10px;
+            border-radius: 999px;
+            transition: all 0.3s ease;
+            width: 100%;
+            text-align: center;
+            cursor: pointer;
+        }
+        .btn-aux:hover {
+            background: rgba(212, 175, 55, 0.1);
+            border-color: #d4af37;
+        }
+
+        .step-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.98);
+            z-index: 100;
+            display: none;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .drink-selection-card {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 16px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+        .drink-selection-card:hover:not(.locked) {
+            border-color: #555;
+            transform: translateY(-4px);
+        }
+        .drink-selection-card.selected {
+            border-color: #d4af37;
+            background: rgba(212, 175, 55, 0.05);
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.2);
+        }
+
+        .lock-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.1) 60%, rgba(0,0,0,0.4) 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            text-align: center;
+            padding: 10px;
+        }
+        .lock-icon-circle {
+            background: #d4af37;
+            color: black;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 6px;
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.6);
+        }
+
+        .check-icon {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #d4af37;
+            color: black;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            opacity: 0;
+            transform: scale(0.5);
+            transition: all 0.2s ease;
+            z-index: 30;
+        }
+        .drink-selection-card.selected .check-icon {
+            opacity: 1;
+            transform: scale(1);
+        }
+        
+        .drink-img-thumb {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            transition: 0.5s ease;
+        }
+
+        .btn-back {
+            display: inline-flex;
+            align-items: center;
+            color: #888;
+            font-size: 10px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+        .btn-back:hover { color: #d4af37; }
+
+        .payment-option-card {
+            background: #151515;
+            border: 1px solid #222;
+            border-radius: 20px;
+            padding: 24px;
+            transition: all 0.3s ease;
+        }
+        .payment-option-card:hover {
+            border-color: #d4af3755;
+            background: #1a1a1a;
+        }
+
+        .example-box {
+            background: rgba(0,0,0,0.3);
+            border-left: 2px solid #d4af37;
+            padding: 12px;
+            margin-top: 12px;
+            font-size: 11px;
+            color: #aaa;
+            line-height: 1.5;
+        }
+
+        .menu-visual-card {
+            background: #151515;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid #222;
+        }
+        .menu-visual-img {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            border-bottom: 1px solid #d4af3733;
+        }
+
+        .schedule-box {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        .input-date {
+            background: #000;
+            border: 1px solid #444;
+            color: #d4af37;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            width: 100%;
+            outline: none;
+        }
+        .input-date:focus { border-color: #d4af37; }
+
+        @media (max-width: 768px) {
+            .card-premium-row { flex-direction: column; min-height: auto; }
+            .side-image-container { width: 100%; height: 120px; border-right: none; border-bottom: 1px solid rgba(212, 175, 55, 0.2); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4 pb-10">
+
+    <header class="mt-4 mb-8 text-center">
+        <h1 class="brand-font text-4xl md:text-5xl gold-text tracking-widest uppercase mb-1">GMDrinks</h1>
+        <p class="max-w-xl text-gray-400 text-xs italic mx-auto">A sofisticação que o seu evento merece em cada detalhe.</p>
+    </header>
+
+    <main id="main-content" class="w-full max-w-5xl space-y-8">
+        
+        <!-- Plano Essencial -->
+        <section class="card-premium-row rounded-3xl">
+            <div class="side-image-container">
+                <img src="https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&q=80&w=1200" alt="[Imagem de Coquetéis Clássicos]" class="plan-image">
+            </div>
+            
+            <div class="p-6 flex-grow flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-xl font-bold tracking-widest uppercase">Plano Essencial</h2>
+                        <span class="text-[10px] gold-text font-bold uppercase tracking-widest">Qualidade</span>
+                    </div>
+                    
+                    <div class="custom-grid-list text-gray-300 text-[10px] md:text-[11px] mb-4">
+                        <li class="flex items-start"><span class="list-bullet">•</span> Até 8 drinks à escolha</li>
+                        <li class="flex items-start"><span class="list-bullet">•</span> 4 horas de Open Bar</li>
+                        <li class="flex items-start"><span class="list-bullet">•</span> Todas as bebidas e licores</li>
+                        <li class="flex items-start"><span class="list-bullet">•</span> Taças e Copos</li>
+                        <li class="flex items-start"><span class="list-bullet">•</span> Frutas, xaropes</li>
+                        <li class="flex items-start"><span class="list-bullet">•</span> Balcão estilizado</li>
+                        <li class="flex items-start"><span class="list-bullet">•</span> Decoração personalizada</li>
+                        <li class="flex items-start"><span class="list-bullet">•</span> Iluminação incluída</li>
+                        <li class="flex items-start"><span class="list-bullet">•</span> Estrutura completa</li>
+                        <li class="flex items-start text-white font-semibold"><span class="list-bullet">✓</span> <span id="staffEssencial">2 Bartenders + 1 Barback</span></li>
+                        <li class="flex items-start font-bold gold-text uppercase"><span class="list-bullet">•</span> 100% OPEN BAR</li>
+                    </div>
+                </div>
+
+                <div class="space-y-4 pt-4 border-t border-white/5">
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div class="flex items-center gap-4">
+                            <div class="flex flex-col items-center sm:items-start space-y-1">
+                                <span class="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Convidados</span>
+                                <div class="flex items-center bg-black/30 p-1 rounded-xl border border-white/5">
+                                    <button onclick="stepValue('Essencial', -1)" class="btn-step rounded-l-lg">−</button>
+                                    <input type="number" id="guestInputEssencial" value="50" oninput="updateDisplay()" class="input-gold w-14 h-[40px] text-lg font-bold">
+                                    <button onclick="stepValue('Essencial', 1)" class="btn-step rounded-r-lg">+</button>
+                                </div>
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="text-[0.7rem] text-[#888] uppercase font-bold">Por Pessoa</span>
+                                <div class="text-lg font-bold text-white" id="perPersonEssencial">R$ 0,00</div>
+                            </div>
+                        </div>
+
+                        <div class="price-badge flex flex-col items-center sm:items-end min-w-[140px]">
+                            <span class="text-[9px] uppercase text-gray-400 font-bold mb-1">Total Estimado</span>
+                            <div class="text-xl font-bold gold-text" id="priceEssencial">R$ 0,00</div>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <button onclick="openForm('Essencial')" class="w-full py-4 rounded-full border gold-border gold-text font-bold uppercase text-[10px] tracking-widest hover:bg-[#d4af37] hover:text-black transition-all">
+                            Escolher este Plano
+                        </button>
+                        
+                        <div class="flex gap-3">
+                            <button onclick="showMenu()" class="btn-aux">Nosso Cardápio</button>
+                            <button onclick="directSimulate('Essencial')" class="btn-aux">Simular Pagamento</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Plano Premium -->
+        <section class="card-premium-row card-highlight rounded-3xl relative">
+            <div class="side-image-container">
+                <img src="https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&q=80&w=1200" alt="[Imagem de Coquetéis Premium]" class="plan-image" style="animation-delay: -5s;">
+            </div>
+            
+            <div class="absolute top-4 right-6 gold-bg text-black text-[9px] font-black px-4 py-1 rounded-full uppercase tracking-widest shadow-lg z-10">
+                Mais Vendido
+            </div>
+            
+            <div class="p-6 flex-grow flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-xl font-bold tracking-widest uppercase">Plano Premium</h2>
+                        <span class="text-[10px] gold-text font-bold uppercase tracking-widest">Exclusivo</span>
+                    </div>
+                    
+                    <div class="custom-grid-list text-gray-300 text-[10px] md:text-[11px] mb-3">
+                        <li class="flex items-start text-white"><span class="list-bullet">•</span> 5 horas de serviço</li>
+                        <li class="flex items-start text-white"><span class="list-bullet">•</span> Bebidas e licores </li>
+                        <li class="flex items-start text-white"><span class="list-bullet">•</span> Frutas xaropes</li>
+                        <li class="flex items-start text-white"><span class="list-bullet">•</span> Utensílios profissionais de bar Gelo</li>
+                        <li class="flex items-start"><span class="list-bullet">•</span> Tags divertidas</li>
+                        <li class="flex items-start"><span class="list-bullet">•</span> 50 Shots exclusivos</li>
+                        <li class="flex items-start"><span class="list-bullet">•</span> Insumos Premium</li>
+                        <li class="flex items-start"><span class="list-bullet">•</span> Até 10 drinks à escolha</li>
+                        <li class="flex items-start font-bold gold-text uppercase"><span class="list-bullet">•</span> 100% OPEN BAR</li>
+                        <li class="flex items-start text-white font-semibold"><span class="list-bullet">✓</span> <span id="staffPremium">4 Bartenders + 1 Barback</span></li>
+                        <li class="flex items-start italic"><span class="list-bullet">•</span> Cardápio personalizado</li>
+                    </div>
+                </div>
+
+                <div class="space-y-4 pt-4 border-t border-white/5">
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div class="flex items-center gap-4">
+                            <div class="flex flex-col items-center sm:items-start space-y-1">
+                                <span class="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Convidados</span>
+                                <div class="flex items-center bg-black/30 p-1 rounded-xl border border-white/5">
+                                    <button onclick="stepValue('Premium', -1)" class="btn-step rounded-l-lg">−</button>
+                                    <input type="number" id="guestInputPremium" value="50" oninput="updateDisplay()" class="input-gold w-14 h-[40px] text-lg font-bold">
+                                    <button onclick="stepValue('Premium', 1)" class="btn-step rounded-r-lg">+</button>
+                                </div>
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="text-[0.7rem] text-[#888] uppercase font-bold">Por Pessoa</span>
+                                <div class="text-lg font-bold text-white" id="perPersonPremium">R$ 0,00</div>
+                            </div>
+                        </div>
+
+                        <div class="price-badge flex flex-col items-center sm:items-end min-w-[140px]">
+                            <span class="text-[9px] uppercase text-gray-400 font-bold mb-1">Total Estimado</span>
+                            <div class="text-xl font-bold gold-text" id="pricePremium">R$ 0,00</div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <button onclick="openForm('Premium')" class="w-full py-4 gold-bg text-black font-black uppercase text-[10px] tracking-widest hover:bg-yellow-500 transition-all shadow-lg">
+                            Escolher este Plano
+                        </button>
+                        <div class="flex gap-3">
+                            <button onclick="showMenu()" class="btn-aux">Nosso Cardápio</button>
+                            <button onclick="directSimulate('Premium')" class="btn-aux">Simular Pagamento</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL: CARDÁPIO VISUAL -->
+    <div id="modal-menu-visual" class="step-overlay">
+        <div class="max-w-4xl mx-auto mt-6 pb-20 px-4">
+            <div onclick="closeMenuVisual()" class="btn-back">← Voltar</div>
+            <div class="text-center mb-10">
+                <h3 class="brand-font text-4xl gold-text uppercase">O Cardápio</h3>
+                <p class="text-gray-400 text-[10px] mt-2 uppercase tracking-[0.3em]">Artesanal & Sofisticado</p>
+            </div>
+            <div id="menu-grid-display" class="grid grid-cols-1 md:grid-cols-2 gap-8"></div>
+        </div>
+    </div>
+
+    <!-- MODAL DE IDENTIFICAÇÃO -->
+    <div id="step-form" class="step-overlay">
+        <div class="max-w-md mx-auto mt-20 px-4">
+            <div onclick="closeAll()" class="btn-back">← Voltar</div>
+            <div class="p-8 bg-[#1a1a1a] border border-white/10 rounded-3xl text-center">
+                <h3 class="brand-font text-2xl gold-text mb-6 uppercase"></h3>
+                <p class="text-[10px] text-gray-400 uppercase mb-6 tracking-widest"></p>
+                <div class="space-y-4">
+                    <input type="text" id="c-name" placeholder="Seu Nome Completo" class="w-full p-4 bg-black/50 border border-white/10 rounded-xl outline-none focus:border-gold-text text-white">
+                    <input type="tel" id="c-whatsapp" placeholder="Seu WhatsApp" class="w-full p-4 bg-black/50 border border-white/10 rounded-xl outline-none focus:border-gold-text text-white">
+                    <button onclick="goToDrinks()" class="w-full py-4 gold-bg text-black font-black uppercase rounded-full text-xs tracking-widest">Próximo: Escolher Drinks</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: SELEÇÃO VISUAL DE DRINKS -->
+    <div id="step-drinks" class="step-overlay">
+        <div class="max-w-5xl mx-auto mt-10 px-4 pb-32">
+            <div onclick="backToForm()" class="btn-back">← Voltar para dados</div>
+            
+            <div class="text-center mb-8">
+                <h3 class="brand-font text-3xl gold-text uppercase">A Sua Seleção</h3>
+                <p id="drink-limit-msg" class="text-gray-400 text-[10px] mt-2 uppercase tracking-widest"></p>
+            </div>
+
+            <div id="drink-selection-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+            <div class="fixed bottom-0 left-0 w-full p-6 bg-gradient-to-t from-black via-black to-transparent z-50">
+                <div class="max-w-md mx-auto">
+                    <button id="btn-confirm-drinks" onclick="goToPayment()" disabled class="w-full py-5 gold-bg text-black font-black uppercase text-xs tracking-widest rounded-full shadow-[0_0_30px_rgba(212,175,55,0.3)] opacity-50">
+                        Confirmar Seleção (0)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE PAGAMENTO FINAL -->
+    <div id="step-pay" class="step-overlay">
+        <div class="max-w-4xl mx-auto mt-10 pb-20 px-4">
+            <div id="back-button-container">
+                <div id="btn-back-to-drinks" onclick="backToDrinks()" class="btn-back">← Voltar para Drinks</div>
+                <div id="btn-close-sim" onclick="closeAll()" class="btn-back" style="display:none;">← Fechar Simulação</div>
+            </div>
+            
+            <div class="text-center mb-6">
+                <h3 class="brand-font text-3xl gold-text uppercase">Simulação Financeira</h3>
+                <p class="text-gray-400 text-[10px] mt-2 uppercase tracking-widest">Orçamento Base: <span id="payment-ref-total" class="text-white font-bold"></span></p>
+                <div id="simulation-notice" class="mt-2 text-[9px] gold-text uppercase tracking-widest font-black hidden">
+                    ⚠ Visualização Prévia - Para contratar, escolha uma das opções abaixo
+                </div>
+            </div>
+
+            <div class="schedule-box">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
+                    <div>
+                        <label class="text-[9px] uppercase font-bold text-gray-500 tracking-widest mb-2 block">Data prevista do evento</label>
+                        <input type="date" id="eventDate" onchange="calcTimeline()" class="input-date">
+                    </div>
+                    <div>
+                        <label class="text-[9px] uppercase font-bold text-gray-500 tracking-widest mb-2 block">Previsão de fechamento</label>
+                        <input type="date" id="closingDate" onchange="calcTimeline()" class="input-date">
+                    </div>
+                </div>
+                <div id="timeline-result" class="mt-4 p-4 bg-black/40 rounded-xl border border-white/5 text-center hidden">
+                    <p class="text-[10px] text-gray-400 uppercase tracking-widest">
+                        Tempo de parcelamento: <span id="months-count" class="gold-text font-bold">0 meses</span> 
+                        <span class="mx-2 opacity-30">|</span> 
+                        Quitação até: <span id="limit-date-str" class="text-white font-bold">--/--/--</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="payment-options-grid">
+                <!-- Opções de Pagamento -->
+                <div class="payment-option-card flex flex-col justify-between">
+                    <div>
+                        <h4 class="gold-text font-bold text-sm uppercase mb-3">1. Reserva Padrão (50/50)</h4>
+                        <p class="text-[10px] text-gray-400 leading-relaxed uppercase tracking-widest">Garanta a data do seu evento com sinal reduzido.</p>
+                        <div id="ex-model-1" class="example-box"></div>
+                    </div>
+                    <button id="btn-pay-1" onclick="handlePaymentAction('Reserva 50/50')" class="mt-6 w-full py-3 border border-white/10 rounded-full text-[9px] font-bold uppercase tracking-widest hover:border-gold-text">Ação</button>
+                </div>
+                <div class="payment-option-card flex flex-col justify-between">
+                    <div>
+                        <h4 class="gold-text font-bold text-sm uppercase mb-3">2. Entrada + Parcelas Pix</h4>
+                        <p class="text-[10px] text-gray-400 leading-relaxed uppercase tracking-widest">Sem juros, parcelando livremente até o dia do evento.</p>
+                        <div id="ex-model-2" class="example-box"></div>
+                    </div>
+                    <button id="btn-pay-2" onclick="handlePaymentAction('Entrada + Parcelas Pix')" class="mt-6 w-full py-3 border border-white/10 rounded-full text-[9px] font-bold uppercase tracking-widest hover:border-gold-text">Ação</button>
+                </div>
+                <div class="payment-option-card flex flex-col justify-between">
+                    <div>
+                        <h4 class="gold-text font-bold text-sm uppercase mb-3">3. Parcelamento Total Pix</h4>
+                        <p class="text-[10px] text-gray-400 leading-relaxed uppercase tracking-widest">Divida o valor total sem precisar de entrada imediata.</p>
+                        <div id="ex-model-3" class="example-box"></div>
+                    </div>
+                    <button id="btn-pay-3" onclick="handlePaymentAction('Parcelamento Total Pix')" class="mt-6 w-full py-3 border border-white/10 rounded-full text-[9px] font-bold uppercase tracking-widest hover:border-gold-text">Ação</button>
+                </div>
+                <div class="payment-option-card flex flex-col justify-between">
+                    <div>
+                        <h4 class="gold-text font-bold text-sm uppercase mb-3">4. Cartão de Crédito</h4>
+                        <p class="text-[10px] text-gray-400 leading-relaxed uppercase tracking-widest">Via Mercado Pago (Com taxas de parcelamento do banco).</p>
+                        <div id="ex-model-4" class="example-box"></div>
+                    </div>
+                    <button id="btn-pay-4" onclick="handlePaymentAction('Cartão de Crédito')" class="mt-6 w-full py-3 border border-white/10 rounded-full text-[9px] font-bold uppercase tracking-widest hover:border-gold-text">Ação</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const WHATSAPP_NUMBER = "5531983684231";
+        const DRINKS_DB = [
+            { id: 1, name: "Gin Tônica", desc: "Gin, limão, agua tônica, especiarias e gelo.", img: "https://canaldareceita.com.br/wp-content/uploads/2025/02/GIN-TONICA.jpg", premium: false },
+            { id: 2, name: "Moscow Mule", desc: "Vodka, suco de limão, gengibre, espuma de gengibre, sprite e gelo", img: "https://blogs.correiobraziliense.com.br/lianasabo/wp-content/uploads/sites/25/2022/03/WhatsApp-Image-2022-03-17-at-17.41.24-550x524.jpeg", premium: false },
+            { id: 3, name: "Caip Frutas", desc: "Abacaxi, morango, maracujá, abacaxi com hortelã.", img: "https://lh3.googleusercontent.com/sitesv/APaQ0SQznhAw_ixj9unCsB0aGqHvNJv76s2GLOIFQ2gW9mMRBtUnk4Ph60ejtzBZtAX33X8WbCvE7aDI52D2sVNaCtLOVq0njZQkhSQLcFg4y_h4woHJzPF9519nc8tUK873imwBCNDCsFiftnkDNmJcQfaBDQ7kiuTK1tYjnRnlsz4vz0vD1x803dI0gU4Nu4VSW5DYjZoZM_A0iHBrqVeRe0Rpb4l44L04djfQ1co=w1280", premium: false },
+            { id: 4, name: "Negroni", desc: "Campari, gim, vermute rosso, Guarnição laranja e gelo.", img: "https://conteudo.imguol.com.br/c/entretenimento/73/2020/09/10/negroni-1599771396384_v2_3x4.jpg", premium: true },
+            { id: 5, name: "Aperol Spritz", desc: "Espumante, aperol, agua com gás ou sprite, e gelo.", img: "https://static.wixstatic.com/media/a037bb_2d6d3e0e33144a24a84e97335b6a309c~mv2.jpg/v1/fill/w_480,h_638,al_c,q_80,usm_0.66_1.00_0.01,enc_avif,quality_auto/a037bb_2d6d3e0e33144a24a84e97335b6a309c~mv2.jpg", premium: true },
+            { id: 6, name: "Mojito", desc: "Rum, hortelã, xarope de menta, suco de limão, sprite e gelo.", img: "https://www.deliciousmagazine.co.uk/wp-content/uploads/2014/01/Mojito-768x960.jpg", premium: false },
+            { id: 7, name: "Sex on the Beach", desc: "Vodka, licor de pessêgo, suco de laranja, grenadine, laranja.", img: "https://www.receiteria.com.br/wp-content/uploads/sex-on-the-beach-01.jpg", premium: false },
+            { id: 8, name: "Pina Colada", desc: "Rum, abacaxi, leite de cocô, leite condensado, e gelo.", img: "https://p2.trrsf.com/image/fget/cf/1200/900/middle/images.terra.com/2022/09/23/1631063638-receita-pina-colada.jpg", premium: false },
+            { id: 9, name: "Soda Italiana", desc: "Xaropes monin diversos, com agua com gás e gelo.", img: "https://resize.casapino.com.br/?u=https://cms-bomgourmet.s3.amazonaws.com/bomgourmet/2018/03/201803/liquori-soda-italiana-e2a4f9e0.jpg&w=661", premium: true },
+            { id: 10, name: "Cogumelo Azul", desc: "Gin, curaçau blue, limão, sprite e gelo.", img: "https://bartenderstore.com.br/wp-content/uploads/2023/08/Gin-Tonica-Azul-edit.jpg", premium: false },
+            { id: 11, name: "Nectar", desc: "Vodka, licor de morango, leite condensado, suco de morango.", img: "https://cdn.deliway.com.br/blog/base/31c/0c1/78a/batidinha-morango.jpg", premium: false },
+            { id: 12, name: "Whisky Sour", desc: "Whisky, suco de limão siciliano, xarope trad. e gelo.", img: "https://blog-distiller.imgix.net/wp-content/uploads/2018/08/24143617/whiskeysourADOBE.jpg?", premium: true },
+            { id: 13, name: "Whisky com Gelo", desc: "Whisky selecionado e gelo.", img: "https://i.pinimg.com/474x/01/00/6d/01006d7987b4a31366abffc646d2302c.jpg", premium: true },
+            { id: 14, name: "Red Collins", desc: "Gin, xarope de hibisco, limão, agua com gás e gelo.", img: "https://1769distillery.com/wp-content/uploads/2021/01/Pink-hibiscus-collins.jpg", premium: false },
+            { id: 15, name: "Maracugim", desc: "Gin, maracujá, suco de limão, sprite e gelo.", img: "https://simplifica.efacil.com.br/wp-content/uploads/2025/05/hortela-de-molho-de-maracuja.jpg", premium: false },
+            { id: 16, name: "Tropicall", desc: "Rum ou Gin, abacaxi, hortelã, limão thaitti, suco de laranja e gelo.", img: "https://content.paodeacucar.com/wp-content/uploads/2025/09/caipirinha-abacaxi-hortela.jpg", premium: false }
+
+
+
+
+
+        ];
+
+        let orderState = {
+            plan: '',
+            guests: 0,
+            name: '',
+            whatsapp: '',
+            drinks: [],
+            totalValue: 0,
+            priceStr: '',
+            maxDrinks: 0,
+            isQuickSimulation: false,
+            availableMonths: 0
+        };
+
+        const fmt = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+        const getEssencialData = (guests) => {
+            let perPerson = 25.00;
+            let staff = "2 Bartenders + 1 Barback";
+            if (guests < 50) perPerson = 53.20;
+            else if (guests <= 70) perPerson = 38.00;
+            else if (guests <= 100) perPerson = 32.00;
+            else if (guests <= 130) perPerson = 29.50;
+            if (guests > 100) staff = "3 Bartenders + 1 Barback";
+            return { perPerson, staff };
+        };
+
+        const getPremiumData = (guests) => {
+            let perPerson = 32.50;
+            let staff = "4 Bartenders + 1 Barback";
+            if (guests <= 49) perPerson = 89.90;
+            else if (guests <= 70) perPerson = 56.00;
+            else if (guests <= 100) perPerson = 45.98;
+            else if (guests <= 130) perPerson = 42.00;
+            else if (guests <= 150) perPerson = 39.00;
+            else if (guests <= 170) perPerson = 37.50;
+            else if (guests <= 200) perPerson = 36.00;
+            else if (guests <= 230) perPerson = 34.50;
+            if (guests >= 170) staff = "4 Bartenders + 1 Barback";
+            else if (guests > 100) staff = "4 Bartenders + 1 Barback";
+            else staff = "3 Bartenders + 1 Barback";
+            return { perPerson, staff };
+        };
+
+        window.updateDisplay = function() {
+            const guestsE = parseInt(document.getElementById('guestInputEssencial').value) || 0;
+            const dataE = getEssencialData(guestsE);
+            document.getElementById('perPersonEssencial').innerText = fmt(dataE.perPerson);
+            document.getElementById('priceEssencial').innerText = fmt(guestsE * dataE.perPerson);
+            document.getElementById('staffEssencial').innerText = dataE.staff;
+
+            const guestsP = parseInt(document.getElementById('guestInputPremium').value) || 0;
+            const dataP = getPremiumData(guestsP);
+            document.getElementById('perPersonPremium').innerText = fmt(dataP.perPerson);
+            document.getElementById('pricePremium').innerText = fmt(guestsP * dataP.perPerson);
+            document.getElementById('staffPremium').innerText = dataP.staff;
+        };
+
+        window.stepValue = function(plan, amount) {
+            const input = document.getElementById(`guestInput${plan}`);
+            let val = (parseInt(input.value) || 0) + amount;
+            if (val < 30) val = 30;
+            input.value = val;
+            window.updateDisplay();
+        };
+
+        window.calcTimeline = function() {
+            const evDateVal = document.getElementById('eventDate').value;
+            const clDateVal = document.getElementById('closingDate').value;
+            if(!evDateVal || !clDateVal) return;
+            const evDate = new Date(evDateVal);
+            const clDate = new Date(clDateVal);
+            if(clDate >= evDate) {
+                alert("A data de fechamento deve ser antes do evento!");
+                document.getElementById('closingDate').value = "";
+                return;
+            }
+            let months = (evDate.getFullYear() - clDate.getFullYear()) * 12;
+            months -= clDate.getMonth();
+            months += evDate.getMonth();
+            orderState.availableMonths = months <= 0 ? 1 : months;
+            document.getElementById('months-count').innerText = `${orderState.availableMonths} ${orderState.availableMonths === 1 ? 'mês' : 'meses'}`;
+            document.getElementById('limit-date-str').innerText = evDate.toLocaleDateString('pt-BR');
+            document.getElementById('timeline-result').classList.remove('hidden');
+            renderPaymentExamples();
+        };
+
+        window.showMenu = function() {
+            const grid = document.getElementById('menu-grid-display');
+            grid.innerHTML = DRINKS_DB.map(drink => `
+                <div class="menu-visual-card relative">
+                    ${drink.premium ? '<span class="absolute top-2 right-2 bg-black/80 text-[#d4af37] text-[8px] px-2 py-1 rounded-full font-bold uppercase z-10">Premium</span>' : ''}
+                    <img src="${drink.img}" class="menu-visual-img" alt="[Imagem de ${drink.name}]">
+                    <div class="p-6">
+                        <h4 class="gold-text brand-font text-2xl mb-2">${drink.name}</h4>
+                        <p class="text-gray-400 text-[10px] leading-relaxed uppercase tracking-widest">${drink.desc}</p>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('modal-menu-visual').style.display = 'block';
+        };
+
+        window.closeMenuVisual = function() { document.getElementById('modal-menu-visual').style.display = 'none'; };
+
+        window.directSimulate = function(plan) {
+            orderState.plan = plan;
+            orderState.guests = parseInt(document.getElementById(`guestInput${plan}`).value);
+            const data = plan === 'Essencial' ? getEssencialData(orderState.guests) : getPremiumData(orderState.guests);
+            orderState.totalValue = orderState.guests * data.perPerson;
+            orderState.priceStr = fmt(orderState.totalValue);
+            orderState.isQuickSimulation = true;
+            
+            document.getElementById('btn-back-to-drinks').style.display = 'none';
+            document.getElementById('btn-close-sim').style.display = 'inline-flex';
+            document.getElementById('simulation-notice').classList.remove('hidden');
+            
+            // Botões de simulação convidam para contratar
+            for(let i=1; i<=4; i++) {
+                document.getElementById(`btn-pay-${i}`).innerText = "Gostei, quero contratar";
+                document.getElementById(`btn-pay-${i}`).classList.add('gold-bg', 'text-black');
+            }
+
+            window.goToPayment();
+        };
+
+        window.openForm = function(plan) {
+            orderState.plan = plan;
+            orderState.guests = parseInt(document.getElementById(`guestInput${plan}`).value);
+            const data = plan === 'Essencial' ? getEssencialData(orderState.guests) : getPremiumData(orderState.guests);
+            orderState.totalValue = orderState.guests * data.perPerson;
+            orderState.priceStr = fmt(orderState.totalValue);
+            orderState.maxDrinks = plan === 'Essencial' ? 8 : 10;
+            orderState.isQuickSimulation = false;
+
+            document.getElementById('btn-back-to-drinks').style.display = 'inline-flex';
+            document.getElementById('btn-close-sim').style.display = 'none';
+            document.getElementById('simulation-notice').classList.add('hidden');
+
+            for(let i=1; i<=4; i++) {
+                document.getElementById(`btn-pay-${i}`).innerText = "Confirmar Reserva";
+                document.getElementById(`btn-pay-${i}`).classList.remove('gold-bg', 'text-black');
+            }
+
+            document.getElementById('step-form').style.display = 'block';
+        };
+
+        window.goToDrinks = function() {
+            orderState.name = document.getElementById('c-name').value;
+            orderState.whatsapp = document.getElementById('c-whatsapp').value;
+            if(!orderState.name || !orderState.whatsapp) {
+                alert("Por favor, preencha nome e WhatsApp.");
+                return;
+            }
+            document.getElementById('step-form').style.display = 'none';
+            document.getElementById('step-drinks').style.display = 'block';
+            renderDrinkSelectionGrid();
+        };
+
+        function renderDrinkSelectionGrid() {
+            const grid = document.getElementById('drink-selection-grid');
+            document.getElementById('drink-limit-msg').innerText = `Selecione até ${orderState.maxDrinks} coquetéis para seu evento`;
+            grid.innerHTML = DRINKS_DB.map(drink => {
+                const isSelected = orderState.drinks.includes(drink.name);
+                const isLocked = orderState.plan === 'Essencial' && drink.premium;
+                return `
+                    <div class="drink-selection-card ${isSelected ? 'selected' : ''} ${isLocked ? 'locked' : ''}" 
+                         onclick="${isLocked ? '' : `toggleDrink('${drink.name}')`}">
+                        ${isLocked ? `
+                            <div class="lock-overlay">
+                                <div class="lock-icon-circle">🔒</div>
+                                <span class="text-[9px] gold-text font-black uppercase tracking-widest">Premium</span>
+                                <button onclick="upgradeToPremium(event)" class="mt-2 text-[8px] bg-[#d4af37] text-black px-4 py-2 rounded-full font-black uppercase tracking-wider">Upgrade</button>
+                            </div>
+                        ` : ''}
+                        <div class="check-icon">✓</div>
+                        <img src="${drink.img}" class="drink-img-thumb" alt="[Imagem de ${drink.name}]">
+                        <div class="p-4">
+                            <h4 class="text-xs font-black gold-text uppercase">${drink.name}</h4>
+                            <p class="text-[9px] text-gray-500 mt-1 uppercase tracking-tighter line-clamp-2">${drink.desc}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            updateConfirmBtn();
+        }
+
+        window.toggleDrink = function(name) {
+            const idx = orderState.drinks.indexOf(name);
+            if(idx > -1) orderState.drinks.splice(idx, 1);
+            else if(orderState.drinks.length < orderState.maxDrinks) orderState.drinks.push(name);
+            renderDrinkSelectionGrid();
+        };
+
+        window.upgradeToPremium = function(e) {
+            e.stopPropagation();
+            orderState.plan = 'Premium';
+            orderState.maxDrinks = 10;
+            const data = getPremiumData(orderState.guests);
+            orderState.totalValue = orderState.guests * data.perPerson;
+            orderState.priceStr = fmt(orderState.totalValue);
+            renderDrinkSelectionGrid();
+        };
+
+        function updateConfirmBtn() {
+            const btn = document.getElementById('btn-confirm-drinks');
+            btn.innerText = `Confirmar Seleção (${orderState.drinks.length} de ${orderState.maxDrinks})`;
+            btn.disabled = orderState.drinks.length === 0;
+            btn.style.opacity = orderState.drinks.length > 0 ? '1' : '0.5';
+        }
+
+        window.goToPayment = function() {
+            document.querySelectorAll('.step-overlay').forEach(el => el.style.display = 'none');
+            document.getElementById('step-pay').style.display = 'block';
+            document.getElementById('payment-ref-total').innerText = orderState.priceStr;
+            renderPaymentExamples();
+            window.scrollTo(0,0);
+        };
+
+        function renderPaymentExamples() {
+            const v = orderState.totalValue;
+            const m = orderState.availableMonths || 0;
+            document.getElementById('ex-model-1').innerHTML = `Sinal p/ Reserva: <b>${fmt(v * 0.5)}</b><br>Restante no dia: <b>${fmt(v * 0.5)}</b>`;
+            let model2Txt = `Entrada (30%): <b>${fmt(v * 0.3)}</b><br>`;
+            if(m > 1) model2Txt += `Saldo em <b>${m}x Pix de ${fmt((v*0.7)/m)}</b> s/ juros`;
+            else model2Txt += `Saldo de <b>${fmt(v*0.7)}</b> p/ o dia do evento.`;
+            document.getElementById('ex-model-2').innerHTML = model2Txt;
+            let model3Txt = `Valor Total: <b>${fmt(v)}</b><br>`;
+            if(m > 1) model3Txt += `Simulação: <b>${m}x Pix de ${fmt(v/m)}</b> s/ juros`;
+            else model3Txt += `Pagamento integral até a data do evento.`;
+            document.getElementById('ex-model-3').innerHTML = model3Txt;
+            document.getElementById('ex-model-4').innerHTML = `À vista Pix: <b>${fmt(v)}</b><br>No cartão 12x: <b>12x de ${fmt((v * 1.28)/12)}</b> (c/ taxas)`;
+        }
+
+        window.handlePaymentAction = function(method) {
+            if (orderState.isQuickSimulation) {
+                // Redireciona para o formulário de contratação
+                window.closeAll();
+                window.openForm(orderState.plan);
+            } else {
+                finishOrder(method);
+            }
+        };
+
+        window.finishOrder = function(method) {
+            const evDate = document.getElementById('eventDate').value;
+            let msg = `🍸 NOVO ORÇAMENTO GMDRINKS 🍸\n\n`;
+            msg += `*CLIENTE:* ${orderState.name}\n`;
+            msg += `*PLANO:* ${orderState.plan}\n`;
+            msg += `*CONVIDADOS:* ${orderState.guests}\n`;
+            msg += `*DRINKS ESCOLHIDOS:* ${orderState.drinks.join(', ')}\n`;
+            msg += `*DATA DO EVENTO:* ${evDate ? new Date(evDate).toLocaleDateString('pt-BR') : 'Não informada'}\n`;
+            msg += `*VALOR TOTAL:* ${orderState.priceStr}\n\n`;
+            msg += `*PAGAMENTO:* ${method}\n`;
+            if(orderState.availableMonths > 1) msg += `*TEMPO ESTIMADO:* ${orderState.availableMonths} meses\n`;
+            msg += `\nOlá! Finalizei minha seleção no app e gostaria de validar a disponibilidade da data.`;
+            window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank');
+        };
+
+        window.closeAll = function() { document.querySelectorAll('.step-overlay').forEach(el => el.style.display = 'none'); };
+        window.backToForm = function() { window.closeAll(); document.getElementById('step-form').style.display = 'block'; };
+        window.backToDrinks = function() { window.closeAll(); document.getElementById('step-drinks').style.display = 'block'; };
+
+        window.onload = function() { 
+            window.updateDisplay(); 
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            document.getElementById('eventDate').min = tomorrow.toISOString().split("T")[0];
+            document.getElementById('closingDate').min = new Date().toISOString().split("T")[0];
+        };
+    </script>
+</body>
+</html>
